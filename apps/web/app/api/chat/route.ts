@@ -23,6 +23,8 @@ const isTextPart = (part: UiPart): part is TextUIPart => part.type === "text";
 const isFilePart = (part: UiPart): part is FileUIPart => part.type === "file";
 
 // Create Google AI provider instance with API key
+// Note: The AI SDK automatically manages API versions for Gemini 3 models
+// and handles thinking capabilities through providerOptions.thinkingConfig
 const google = createGoogleGenerativeAI({
   apiKey: env.GEMINI_API_KEY,
 });
@@ -206,6 +208,14 @@ Only include the Sources section when you actually use information from the prov
     let hasStreamError = false;
 
     // Use AI SDK with Google provider for streaming
+    // Gemini 3 models use thinkingLevel for reasoning control
+    //
+    // THOUGHT SIGNATURES (Gemini 3):
+    // The AI SDK automatically handles thought_signature circulation:
+    // - Client: useChat + DefaultChatTransport preserves message metadata
+    // - Server: convertToModelMessages includes signatures from previous turns
+    // - SDK ensures signatures are passed back to maintain reasoning context
+    // No manual intervention required when using the standard SDK flow
     const result = streamText({
       model: google(MODEL_CONFIG.name),
       system: systemPrompt,
@@ -213,6 +223,15 @@ Only include the Sources section when you actually use information from the prov
       temperature: 0.7,
       // Forward the abort signal for proper cancellation
       abortSignal: req.signal,
+      // Gemini 3 Flash thinking configuration
+      // Type assertion needed as SDK types may not be updated for Gemini 3 thinkingLevel
+      providerOptions: {
+        google: {
+          thinkingConfig: {
+            thinkingLevel: MODEL_CONFIG.thinkingLevel,
+          } as { thinkingLevel: string },
+        },
+      },
       onError: async ({ error }) => {
         console.log("❌ API onError called with error:", error);
         hasStreamError = true;

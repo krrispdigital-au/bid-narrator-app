@@ -1,0 +1,9 @@
+Lender Name,Short Name,Contact Name,Contact Email,Contact Phone,Accreditation Number,Active
+Commonwealth Bank of Australia,CBA,John Smith,john.smith@cba.com.au,0412 345 678,ACC001,true
+Westpac Banking Corporation,Westpac,Jane Doe,jane.doe@westpac.com.au,0423 456 789,ACC002,true
+Australia and New Zealand Banking Group,ANZ,Bob Wilson,bob.wilson@anz.com.au,0434 567 890,ACC003,true
+National Australia Bank,NAB,Sarah Johnson,sarah.j@nab.com.au,0445 678 901,ACC004,true
+Macquarie Bank,Macquarie,Mike Brown,m.brown@macquarie.com,0456 789 012,ACC005,true
+ING Australia,ING,Lisa Chen,l.chen@ing.com.au,0467 890 123,ACC006,true
+Suncorp Bank,Suncorp,David Lee,david.lee@suncorp.com.au,0478 901 234,ACC007,true
+Bank of Queensland,BOQ,Emma White,e.white@boq.com.au,0489 012 345,ACC008,true

@@ -29,9 +29,12 @@ export const IMAGE_UPLOAD_CONSTRAINTS = {
 // =============================================================================
 
 export const MODEL_CONFIG = {
-  name: "gemini-2.5-flash",
+  name: "gemini-3-flash-preview",
   provider: "Google",
-  displayName: "Gemini 2.5 Flash",
+  displayName: "Gemini 3 Flash",
+  // Thinking level for Gemini 3 models: 'minimal', 'low', 'medium', 'high'
+  // The AI SDK handles API versions internally via providerOptions.thinkingConfig
+  thinkingLevel: "low" as const,
 } as const;
 
 // =============================================================================

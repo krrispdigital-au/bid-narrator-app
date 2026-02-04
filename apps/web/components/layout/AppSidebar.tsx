@@ -24,6 +24,11 @@ import {
   MessageCirclePlus,
   Database,
   BarChart3,
+  FileText,
+  Building2,
+  Package,
+  FileCheck,
+  HeartPulse,
 } from "lucide-react";
 import Logo from "@/components/Logo";
 import { LogoutButton } from "@/components/auth/LogoutButton";
@@ -39,6 +44,7 @@ export default function AppSidebar() {
 
   // Build navigation items based on user role
   const userNavItems = [
+    { href: "/bid", label: "BID Narrator", icon: FileText },
     { href: "/chat", label: "Chat", icon: MessageCirclePlus },
     { href: "/documents", label: "Documents", icon: Database },
     { href: "/history", label: "History", icon: Clock },
@@ -47,6 +53,13 @@ export default function AppSidebar() {
 
   const adminNavItems = [
     { href: "/admin/dashboard", label: "Admin Dashboard", icon: BarChart3 },
+  ];
+
+  const bidAdminNavItems = [
+    { href: "/bid/admin/lenders", label: "Lenders", icon: Building2 },
+    { href: "/bid/admin/products", label: "Products", icon: Package },
+    { href: "/bid/admin/policies", label: "Policies", icon: FileCheck },
+    { href: "/bid/admin/bank-health", label: "Bank Health", icon: HeartPulse },
   ];
 
   const renderContentAsOpen = open || isMobile;
@@ -70,7 +83,13 @@ export default function AppSidebar() {
   const getLinkClasses = (href: string) => {
     let isActive = false;
 
-    if (href === "/chat") {
+    if (href === "/bid") {
+      // BID Narrator main link - active for /bid but not /bid/admin/*
+      isActive = pathname === "/bid" || (pathname.startsWith("/bid/") && !pathname.startsWith("/bid/admin"));
+    } else if (href.startsWith("/bid/admin/")) {
+      // BID Admin links - exact match
+      isActive = pathname === href || pathname.startsWith(href + "/");
+    } else if (href === "/chat") {
       isActive = pathname.startsWith("/chat");
     } else if (href === "/documents") {
       isActive = pathname.startsWith("/documents");
@@ -170,8 +189,46 @@ export default function AppSidebar() {
               </div>
             )}
             <SidebarGroup>
+              {renderContentAsOpen && (
+                <div className="px-4 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Admin
+                </div>
+              )}
               <SidebarMenu className="space-y-1">
                 {adminNavItems.map((item) => (
+                  <SidebarMenuItem
+                    key={item.href}
+                    className={cn(
+                      "flex justify-center",
+                      renderContentAsOpen && "px-2",
+                    )}
+                  >
+                    <Link
+                      href={item.href}
+                      className={getLinkClasses(item.href)}
+                      onClick={handleNavClick}
+                    >
+                      <item.icon
+                        className={cn(
+                          renderContentAsOpen ? "h-6 w-6 mr-3" : "h-5 w-5",
+                        )}
+                      />
+                      {renderContentAsOpen && <span>{item.label}</span>}
+                    </Link>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+
+            {/* BID Admin Navigation */}
+            <SidebarGroup>
+              {renderContentAsOpen && (
+                <div className="px-4 pb-1 pt-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  BID Admin
+                </div>
+              )}
+              <SidebarMenu className="space-y-1">
+                {bidAdminNavItems.map((item) => (
                   <SidebarMenuItem
                     key={item.href}
                     className={cn(

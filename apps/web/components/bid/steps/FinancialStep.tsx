@@ -2,15 +2,17 @@
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { NumberInput } from "@/components/ui/number-input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Info } from "lucide-react";
+import { calculateCompliantCapacity } from "@/lib/bid/serviceability";
 import type { ScenarioFormData } from "../ScenarioWizard";
 
 interface FinancialStepProps {
@@ -37,6 +39,19 @@ export function FinancialStep({ data, errors, onChange }: FinancialStepProps) {
     if (cleaned === "") return undefined;
     return parseInt(cleaned, 10);
   };
+
+  // Calculate APRA-compliant borrowing capacity
+  const estimatedCapacity = data.gross_annual_income > 0
+    ? calculateCompliantCapacity({
+        gross_annual_income: data.gross_annual_income,
+        other_income_annual: data.other_income_annual ?? 0,
+        monthly_living_expenses: data.monthly_living_expenses ?? 0,
+        existing_debt_monthly: data.existing_debt_monthly ?? 0,
+        credit_card_limits: data.credit_card_limits ?? 0,
+        dependents: data.dependents ?? 0,
+        has_hecs_debt: data.has_hecs_debt ?? false,
+      })
+    : null;
 
   return (
     <div className="space-y-6">
@@ -110,11 +125,94 @@ export function FinancialStep({ data, errors, onChange }: FinancialStepProps) {
           className={errors.gross_annual_income ? "border-destructive" : ""}
         />
         <p className="text-xs text-muted-foreground">
-          Total annual income before tax
+          Total annual income before tax (base salary + regular bonuses)
         </p>
         {errors.gross_annual_income && (
           <p className="text-sm text-destructive">{errors.gross_annual_income}</p>
         )}
+      </div>
+
+      {/* Other Income */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <Label htmlFor="other_income_annual">Other Annual Income</Label>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                <p>Rental income, dividends, or other regular income. Lenders typically shade this by 20% (use only 80%).</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+        <CurrencyInput
+          id="other_income_annual"
+          value={data.other_income_annual || undefined}
+          onChange={(value) => onChange({ other_income_annual: value ?? 0 })}
+          min={0}
+          max={10000000}
+          placeholder="e.g., 15,000"
+        />
+        <p className="text-xs text-muted-foreground">
+          Rental income, dividends, etc. (shaded at 80% for serviceability)
+        </p>
+      </div>
+
+      {/* Dependents */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <Label htmlFor="dependents">Number of Dependents</Label>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                <p>Dependents increase the HEM (Household Expenditure Measure) benchmark used to assess your living expenses.</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+        <NumberInput
+          id="dependents"
+          value={data.dependents}
+          onChange={(value) => onChange({ dependents: value ?? 0 })}
+          min={0}
+          max={15}
+          placeholder="0"
+        />
+        <p className="text-xs text-muted-foreground">
+          Children or other dependents you financially support
+        </p>
+      </div>
+
+      {/* HECS Debt Toggle */}
+      <div className="flex items-center justify-between rounded-lg border p-4">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="has_hecs_debt" className="cursor-pointer">HECS/HELP Debt</Label>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <p>HECS/HELP repayments are deducted from your income based on ATO thresholds, reducing your borrowing capacity.</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Do you have an outstanding HECS/HELP student loan?
+          </p>
+        </div>
+        <Switch
+          id="has_hecs_debt"
+          checked={data.has_hecs_debt}
+          onCheckedChange={(checked) => onChange({ has_hecs_debt: checked })}
+        />
       </div>
 
       {/* Deposit/Equity Row */}
@@ -185,22 +283,61 @@ export function FinancialStep({ data, errors, onChange }: FinancialStepProps) {
         </div>
       </div>
 
-      {/* Quick Serviceability Indicator */}
-      {data.gross_annual_income > 0 && (
-        <div className="rounded-lg border bg-muted/30 p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Estimated Borrowing Capacity</span>
-            <span className="text-lg font-bold">
-              ${Math.round(
-                (data.gross_annual_income -
-                  (data.monthly_living_expenses ?? 0) * 12 -
-                  (data.existing_debt_monthly ?? 0) * 12) *
-                  5
-              ).toLocaleString()}
-            </span>
+      {/* Credit Card Limits */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <Label htmlFor="credit_card_limits">Total Credit Card Limits ($)</Label>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                <p><strong>Important:</strong> Enter the total LIMIT across all cards, not your current balance. Lenders calculate 3.8% of the limit as a monthly liability.</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+        <CurrencyInput
+          id="credit_card_limits"
+          value={data.credit_card_limits || undefined}
+          onChange={(value) => onChange({ credit_card_limits: value ?? 0 })}
+          min={0}
+          max={500000}
+          placeholder="e.g., 20,000"
+        />
+        <p className="text-xs text-muted-foreground">
+          Combined limit of all credit cards (not balance). Lenders add 3.8% of limits to liabilities.
+        </p>
+      </div>
+
+      {/* APRA-Compliant Borrowing Capacity Indicator */}
+      {estimatedCapacity !== null && (
+        <div className="rounded-lg border bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">Estimated Borrowing Capacity</span>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-sm">
+                      <p className="font-medium mb-1">Compliance Note</p>
+                      <p>Estimate includes APRA 3% stress test buffer and HEM benchmarks.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+              <span className="text-2xl font-bold text-blue-700 dark:text-blue-300">
+                ${estimatedCapacity.toLocaleString()}
+              </span>
+            </div>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Rough estimate only. Actual capacity depends on lender policy.
+
+          <p className="mt-3 text-xs text-muted-foreground">
+            Includes APRA 3% stress test buffer, HEM expense floor, and 6x DTI cap. Actual capacity varies by lender.
           </p>
         </div>
       )}

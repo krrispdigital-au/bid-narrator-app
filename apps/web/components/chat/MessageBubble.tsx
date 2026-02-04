@@ -161,31 +161,31 @@ export function MessageBubble({ message }: { message: ExtendedMessage }) {
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
                     components={{
-                      p: (props) => (
+                      p: ({ node, ref, ...props }) => (
                         <p
                           className={`mb-2 last:mb-0 break-anywhere ${isUser ? "text-primary-foreground" : "text-foreground"}`}
                           {...props}
                         />
                       ),
-                      ul: (props) => (
+                      ul: ({ node, ref, ...props }) => (
                         <ul
                           className={`list-disc pl-5 mb-2 ${isUser ? "text-primary-foreground" : "text-foreground"}`}
                           {...props}
                         />
                       ),
-                      ol: (props) => (
+                      ol: ({ node, ref, ...props }) => (
                         <ol
                           className={`list-decimal pl-5 mb-2 ${isUser ? "text-primary-foreground" : "text-foreground"}`}
                           {...props}
                         />
                       ),
-                      li: (props) => (
+                      li: ({ node, ref, ...props }) => (
                         <li
                           className={`pl-2 break-anywhere ${isUser ? "text-primary-foreground" : "text-foreground"}`}
                           {...props}
                         />
                       ),
-                      code: ({ className, children, ...props }) => {
+                      code: ({ node, ref, className, children, ...props }) => {
                         const match = /language-(\w+)/.exec(className || "");
                         return match ? (
                           <div className="relative my-2 rounded-md bg-gray-900 text-white max-w-full overflow-hidden">

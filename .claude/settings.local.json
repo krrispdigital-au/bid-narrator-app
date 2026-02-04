@@ -48,5 +48,9 @@
     "deny": [],
     "ask": []
   },
-  "enabledMcpjsonServers": ["context7", "time"]
+  "enabledMcpjsonServers": [
+    "context7",
+    "time"
+  ],
+  "enableAllProjectMcpServers": true
 }
